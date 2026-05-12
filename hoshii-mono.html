@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>ほしいもの貯金</title>
+  <style>
+    :root {
+      --bg:        #F4EFE9;
+      --card:      #FDFAF7;
+      --border:    #E8E0D6;
+      --shadow:    rgba(90, 72, 58, 0.08);
+
+      --pink:      #D4B5C5;
+      --sage:      #A9BBA5;
+      --blue:      #ADBCD4;
+
+      --pink-bg:   #F5EBF2;
+      --sage-bg:   #EBF2EA;
+      --blue-bg:   #EAEff5;
+
+      --text:      #4A3C32;
+      --text-mid:  #7A6B60;
+      --text-mute: #AFA097;
+
+      --primary:   #C4AD9E;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      max-width: 430px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    /* ─── Header ─── */
+    .header {
+      background: var(--card);
+      padding: 20px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .header h1 { font-size: 18px; font-weight: 700; letter-spacing: .03em; }
+    .header p  { font-size: 11px; color: var(--text-mute); margin-top: 2px; }
+
+    /* ─── Main ─── */
+    .main { padding: 18px 14px 100px; }
+
+    /* ─── Goal card ─── */
+    .goal-card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 12px var(--shadow);
+      cursor: pointer;
+      transition: transform .15s;
+      -webkit-user-select: none; user-select: none;
+    }
+    .goal-card:active { transform: scale(.97); }
+
+    .card-top {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .card-left { display: flex; align-items: center; gap: 12px; }
+
+    .goal-emoji {
+      font-size: 26px;
+      width: 48px; height: 48px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 14px;
+    }
+
+    .goal-name   { font-size: 15px; font-weight: 700; }
+    .goal-target { font-size: 11px; color: var(--text-mute); margin-top: 2px; }
+
+    .done-badge {
+      font-size: 11px; font-weight: 700;
+      background: var(--sage); color: #fff;
+      padding: 4px 10px; border-radius: 100px;
+    }
+
+    .bar-wrap {
+      background: var(--bg);
+      border-radius: 100px; height: 9px;
+      overflow: hidden; margin-bottom: 9px;
+    }
+    .bar-fill {
+      height: 100%; border-radius: 100px;
+      transition: width .6s cubic-bezier(.22,.68,0,1.2);
+    }
+
+    .card-bottom {
+      display: flex; justify-content: space-between; align-items: flex-end;
+    }
+    .raised-label { font-size: 12px; color: var(--text-mute); }
+    .raised-val   { font-size: 17px; font-weight: 800; color: var(--text); }
+    .remain-wrap  { text-align: right; }
+    .remain-val   { font-size: 13px; font-weight: 700; color: var(--text-mid); }
+    .pct-val      { font-size: 11px; color: var(--text-mute); }
+
+    /* ─── Add goal button ─── */
+    .add-goal-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--card);
+      border: 2px dashed var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      width: 100%;
+      cursor: pointer;
+      color: var(--text-mute);
+      font-size: 13px; font-family: inherit;
+      transition: border-color .2s, color .2s;
+      margin-bottom: 14px;
+    }
+    .add-goal-btn:active { border-color: var(--primary); color: var(--text-mid); }
+
+    /* ─── Views ─── */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ─── Detail header ─── */
+    .detail-header {
+      background: var(--card);
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .back-btn {
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg); border-radius: 50%;
+      border: none; font-size: 18px; cursor: pointer; color: var(--text);
+    }
+    .detail-head-name { font-size: 16px; font-weight: 700; flex: 1; }
+    .edit-btn {
+      background: none; border: none; font-size: 20px; cursor: pointer;
+      padding: 4px;
+    }
+
+    /* ─── Big progress card ─── */
+    .big-card {
+      margin: 16px 14px 0;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 2px 12px var(--shadow);
+    }
+    .big-top {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 18px;
+    }
+    .big-emoji {
+      font-size: 38px;
+      width: 62px; height: 62px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 16px;
+    }
+    .big-name   { font-size: 19px; font-weight: 800; }
+    .big-target { font-size: 12px; color: var(--text-mute); margin-top: 3px; }
+
+    .remain-box {
+      text-align: center;
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .remain-box-label { font-size: 11px; color: var(--text-mute); margin-bottom: 4px; }
+    .remain-box-val {
+      font-size: 30px; font-weight: 900; color: var(--text);
+      letter-spacing: -.02em;
+    }
+    .remain-box-val.done { color: var(--sage); }
+    .remain-box-sub { font-size: 11px; color: var(--text-mute); margin-top: 4px; }
+
+    .big-bar-wrap { background: var(--bg); border-radius: 100px; height: 11px; overflow: hidden; }
+    .big-bar-fill { height: 100%; border-radius: 100px; transition: width .7s cubic-bezier(.22,.68,0,1.2); }
+
+    /* ─── Sales section ─── */
+    .section-label {
+      font-size: 11px; font-weight: 700;
+      color: var(--text-mute); letter-spacing: .07em;
+      padding: 18px 14px 8px;
+    }
+
+    .sales-wrap { padding: 0 14px; }
+
+    .sale-item {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border-radius: 13px;
+      padding: 13px 14px;
+      margin-bottom: 8px;
+      box-shadow: 0 1px 6px var(--shadow);
+    }
+    .sale-left  { display: flex; align-items: center; gap: 10px; }
+    .sale-dot   { width: 7px; height: 7px; border-radius: 50%; background: var(--sage); flex-shrink: 0; }
+    .sale-name  { font-size: 13px; }
+    .sale-date  { font-size: 11px; color: var(--text-mute); }
+    .sale-right { display: flex; align-items: center; gap: 4px; }
+    .sale-amt   { font-size: 15px; font-weight: 800; color: var(--text); }
+    .sale-del   {
+      background: none; border: none;
+      color: var(--text-mute); font-size: 17px;
+      cursor: pointer; padding: 4px 4px 4px 8px; line-height: 1;
+    }
+
+    .no-sales {
+      text-align: center; color: var(--text-mute);
+      font-size: 13px; padding: 28px;
+      line-height: 1.8;
+    }
+
+    /* ─── FAB ─── */
+    .fab {
+      position: fixed;
+      bottom: 28px; right: 20px;
+      width: 54px; height: 54px;
+      border-radius: 50%;
+      background: var(--primary); color: #fff;
+      border: none; font-size: 26px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(196,173,158,.55);
+      transition: transform .15s;
+      z-index: 30;
+    }
+    .fab:active { transform: scale(.91); }
+
+    /* ─── Modal ─── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(60, 46, 36, 0.38);
+      display: flex; align-items: flex-end;
+      z-index: 100;
+      opacity: 0; pointer-events: none;
+      transition: opacity .22s;
+    }
+    .overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: var(--card);
+      border-radius: 24px 24px 0 0;
+      padding: 20px 20px 44px;
+      width: 100%;
+      transform: translateY(100%);
+      transition: transform .28s cubic-bezier(.32,.72,0,1);
+    }
+    .overlay.open .modal { transform: translateY(0); }
+
+    .modal-handle {
+      width: 38px; height: 4px;
+      background: var(--border); border-radius: 100px;
+      margin: 0 auto 18px;
+    }
+    .modal-title { font-size: 17px; font-weight: 800; margin-bottom: 18px; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-label {
+      display: block; font-size: 11px; font-weight: 700;
+      color: var(--text-mute); letter-spacing: .06em; margin-bottom: 6px;
+    }
+    .form-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
+      font-size: 15px; font-family: inherit; color: var(--text);
+      outline: none;
+      transition: border-color .18s;
+    }
+    .form-input:focus { border-color: var(--primary); }
+
+    /* Emoji picker */
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 7px;
+    }
+    .emoji-opt {
+      aspect-ratio: 1;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      background: var(--bg);
+      border-radius: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: border-color .12s;
+    }
+    .emoji-opt.sel { border-color: var(--primary); }
+
+    /* Buttons */
+    .btn {
+      width: 100%; padding: 13px;
+      border-radius: 12px;
+      font-size: 14px; font-weight: 700; font-family: inherit;
+      border: none; cursor: pointer;
+      transition: opacity .12s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); opacity: .88; }
+    .btn-primary  { background: var(--primary); color: #fff; }
+    .btn-danger   { background: #EDD0D0; color: #8B3F3F; margin-top: 8px; }
+    .btn-cancel   { background: var(--bg); color: var(--text-mid); margin-top: 8px; }
+
+    /* ─── Accent colors ─── */
+    .ac0 .bar-fill, .ac0 .big-bar-fill { background: var(--pink); }
+    .ac1 .bar-fill, .ac1 .big-bar-fill { background: var(--sage); }
+    .ac2 .bar-fill, .ac2 .big-bar-fill { background: var(--blue); }
+
+    .ac0 .goal-emoji, .ac0 .big-emoji { background: var(--pink-bg); }
+    .ac1 .goal-emoji, .ac1 .big-emoji { background: var(--sage-bg); }
+    .ac2 .goal-emoji, .ac2 .big-emoji { background: var(--blue-bg); }
+
+    .ac0 .sale-dot { background: var(--pink); }
+    .ac1 .sale-dot { background: var(--sage); }
+    .ac2 .sale-dot { background: var(--blue); }
+  </style>
+</head>
+<body>
+
+<!-- ═══ MAIN VIEW ═══ -->
+<div id="v-main" class="view active">
+  <div class="header">
+    <h1>🛍 ほしいもの貯金</h1>
+    <p>売って、貯めて、ゲット！</p>
+  </div>
+  <div class="main" id="goals-wrap"></div>
+</div>
+
+<!-- ═══ DETAIL VIEW ═══ -->
+<div id="v-detail" class="view">
+  <div class="detail-header">
+    <button class="back-btn" onclick="showMain()">‹</button>
+    <span class="detail-head-name" id="det-name"></span>
+    <button class="edit-btn" onclick="openEditGoal()">✏️</button>
+  </div>
+  <div class="big-card" id="det-progress"></div>
+  <div class="section-label">売却履歴</div>
+  <div class="sales-wrap" id="det-sales"></div>
+  <div style="height:90px"></div>
+  <button class="fab" onclick="openAddSale()">＋</button>
+</div>
+
+<!-- ═══ MODAL: Goal ═══ -->
+<div class="overlay" id="ov-goal" onclick="bgClose(event,'ov-goal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="goal-modal-title">目標を追加</div>
+
+    <div class="form-group">
+      <label class="form-label">アイコン</label>
+      <div class="emoji-grid" id="emoji-grid"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">なにが欲しい？</label>
+      <input class="form-input" id="in-gname" type="text" placeholder="例：AirPods Pro" maxlength="20">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">目標金額（円）</label>
+      <input class="form-input" id="in-gamt" type="number" placeholder="例：39800" inputmode="numeric">
+    </div>
+
+    <button class="btn btn-primary" onclick="saveGoal()">保存する</button>
+    <button class="btn btn-danger" id="btn-del-goal" style="display:none" onclick="deleteGoal()">この目標を削除する</button>
+    <button class="btn btn-cancel" onclick="closeOv('ov-goal')">キャンセル</button>
+  </div>
+</div>
+
+<!-- ═══ MODAL: Sale ═══ -->
+<div class="overlay" id="ov-sale" onclick="bgClose(event,'ov-sale')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">売却を記録する</div>
+
+    <div class="form-group">
+      <label class="form-label">売ったもの（任意）</label>
+      <input class="form-input" id="in-sname" type="text" placeholder="例：使っていないコスメ" maxlength="30">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">売却額（円）</label>
+      <input class="form-input" id="in-samt" type="number" placeholder="例：3500" inputmode="numeric">
+    </div>
+
+    <button class="btn btn-primary" onclick="saveSale()">追加する</button>
+    <button class="btn btn-cancel" onclick="closeOv('ov-sale')">キャンセル</button>
+  </div>
+</div>
+
+<script>
+const EMOJIS = ['👗','👟','👜','💄','💍','🎀','📱','💻','🎧','📷','🎮','🌸','✈️','🏠','🚗','🌙','☕','🎁','💎','🛍'];
+const COLORS  = ['#D4B5C5','#A9BBA5','#ADBCD4'];
+
+let goals   = JSON.parse(localStorage.getItem('hoshii_goals') || '[]');
+let curIdx  = -1;
+let editIdx = -1;
+let selEmoji = EMOJIS[0];
+
+/* ── Helpers ── */
+const save   = () => localStorage.setItem('hoshii_goals', JSON.stringify(goals));
+const yen    = n  => '¥' + Number(n).toLocaleString();
+const fmtDate= iso => { const d=new Date(iso); return `${d.getMonth()+1}/${d.getDate()}`; };
+const raised = g  => g.sales.reduce((s,x)=>s+x.amount, 0);
+const pct    = g  => Math.min(100, Math.round(raised(g)/g.target*100));
+const rem    = g  => Math.max(0, g.target - raised(g));
+
+/* ── Render main ── */
+function renderMain() {
+  const w = document.getElementById('goals-wrap');
+  w.innerHTML = '';
+
+  goals.forEach((g, i) => {
+    const r = raised(g), p = pct(g), done = r >= g.target;
+    const card = document.createElement('div');
+    card.className = `goal-card ac${i}`;
+    card.onclick = () => showDetail(i);
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-left">
+          <div class="goal-emoji">${g.emoji}</div>
+          <div>
+            <div class="goal-name">${g.name}</div>
+            <div class="goal-target">目標 ${yen(g.target)}</div>
+          </div>
+        </div>
+        ${done ? '<span class="done-badge">GET！🎉</span>' : ''}
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${p}%"></div></div>
+      <div class="card-bottom">
+        <div>
+          <div class="raised-label">貯まった</div>
+          <div class="raised-val">${yen(r)}</div>
+        </div>
+        <div class="remain-wrap">
+          ${done
+            ? '<div class="remain-val" style="color:var(--sage)">達成！🎊</div>'
+            : `<div class="remain-val">あと ${yen(rem(g))}</div><div class="pct-val">${p}% 完了</div>`
+          }
+        </div>
+      </div>`;
+    w.appendChild(card);
+  });
+
+  if (goals.length < 3) {
+    const btn = document.createElement('button');
+    btn.className = 'add-goal-btn';
+    btn.onclick = openAddGoal;
+    btn.innerHTML = '＋ &nbsp;目標を追加する';
+    w.appendChild(btn);
+  }
+}
+
+/* ── Detail view ── */
+function showDetail(i) {
+  curIdx = i;
+  const g = goals[i], r = raised(g), p = pct(g), done = r >= g.target;
+
+  document.getElementById('det-name').textContent = g.name;
+
+  document.getElementById('det-progress').className = `big-card ac${i}`;
+  document.getElementById('det-progress').innerHTML = `
+    <div class="big-top">
+      <div class="big-emoji">${g.emoji}</div>
+      <div>
+        <div class="big-name">${g.name}</div>
+        <div class="big-target">目標金額 ${yen(g.target)}</div>
+      </div>
+    </div>
+    <div class="remain-box">
+      <div class="remain-box-label">${done ? '目標達成おめでとう！🎊' : 'あとこれだけ！'}</div>
+      <div class="remain-box-val ${done?'done':''}">${done ? 'GETできる！' : yen(rem(g))}</div>
+      <div class="remain-box-sub">貯まった ${yen(r)} ／ ${p}% 完了</div>
+    </div>
+    <div class="big-bar-wrap">
+      <div class="big-bar-fill" style="width:${p}%"></div>
+    </div>`;
+
+  const sl = document.getElementById('det-sales');
+  if (!g.sales.length) {
+    sl.innerHTML = '<div class="no-sales">まだ売却記録がありません<br>＋ボタンから記録してね 🎀</div>';
+  } else {
+    sl.innerHTML = g.sales.slice().reverse().map((s, ri) => {
+      const origIdx = g.sales.length - 1 - ri;
+      return `
+        <div class="sale-item">
+          <div class="sale-left">
+            <div class="sale-dot ac${i}"></div>
+            <div>
+              <div class="sale-name">${s.name}</div>
+              <div class="sale-date">${fmtDate(s.date)}</div>
+            </div>
+          </div>
+          <div class="sale-right">
+            <div class="sale-amt">+${yen(s.amount)}</div>
+            <button class="sale-del" onclick="deleteSale(${origIdx})">×</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  show('v-detail');
+}
+
+function showMain() {
+  show('v-main');
+  renderMain();
+}
+
+/* ── Goal modal ── */
+function openAddGoal() {
+  editIdx = -1; selEmoji = EMOJIS[0];
+  document.getElementById('goal-modal-title').textContent = '目標を追加';
+  document.getElementById('in-gname').value = '';
+  document.getElementById('in-gamt').value  = '';
+  document.getElementById('btn-del-goal').style.display = 'none';
+  buildEmojiGrid();
+  openOv('ov-goal');
+}
+
+function openEditGoal() {
+  editIdx = curIdx;
+  const g = goals[curIdx]; selEmoji = g.emoji;
+  document.getElementById('goal-modal-title').textContent = '目標を編集';
+  document.getElementById('in-gname').value = g.name;
+  document.getElementById('in-gamt').value  = g.target;
+  document.getElementById('btn-del-goal').style.display = 'block';
+  buildEmojiGrid();
+  openOv('ov-goal');
+}
+
+function buildEmojiGrid() {
+  document.getElementById('emoji-grid').innerHTML =
+    EMOJIS.map(e => `<div class="emoji-opt ${e===selEmoji?'sel':''}" onclick="pickEmoji('${e}')">${e}</div>`).join('');
+}
+
+function pickEmoji(e) { selEmoji = e; buildEmojiGrid(); }
+
+function saveGoal() {
+  const name = document.getElementById('in-gname').value.trim();
+  const amt  = parseInt(document.getElementById('in-gamt').value);
+  if (!name)       { alert('名前を入力してね'); return; }
+  if (!amt || amt<=0) { alert('金額を入力してね'); return; }
+
+  if (editIdx >= 0) {
+    goals[editIdx] = { ...goals[editIdx], name, target: amt, emoji: selEmoji };
+  } else {
+    goals.push({ name, target: amt, emoji: selEmoji, sales: [] });
+  }
+  save();
+  closeOv('ov-goal');
+  editIdx >= 0 ? showDetail(editIdx) : renderMain();
+}
+
+function deleteGoal() {
+  if (!confirm(`「${goals[editIdx].name}」を削除しますか？`)) return;
+  goals.splice(editIdx, 1);
+  save();
+  closeOv('ov-goal');
+  showMain();
+}
+
+/* ── Sale modal ── */
+function openAddSale() {
+  document.getElementById('in-sname').value = '';
+  document.getElementById('in-samt').value  = '';
+  openOv('ov-sale');
+}
+
+function saveSale() {
+  const name = document.getElementById('in-sname').value.trim();
+  const amt  = parseInt(document.getElementById('in-samt').value);
+  if (!amt || amt<=0) { alert('売却額を入力してね'); return; }
+  goals[curIdx].sales.push({ name: name || '売却品', amount: amt, date: new Date().toISOString() });
+  save();
+  closeOv('ov-sale');
+  showDetail(curIdx);
+}
+
+function deleteSale(saleIdx) {
+  if (!confirm('この記録を削除しますか？')) return;
+  goals[curIdx].sales.splice(saleIdx, 1);
+  save();
+  showDetail(curIdx);
+}
+
+/* ── View / overlay helpers ── */
+function show(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+function openOv(id)  { document.getElementById(id).classList.add('open'); }
+function closeOv(id) { document.getElementById(id).classList.remove('open'); }
+function bgClose(e, id) { if (e.target === document.getElementById(id)) closeOv(id); }
+
+/* ── Init ── */
+renderMain();
+</script>
+</body>
+</html>
